@@ -25,3 +25,25 @@ data class MessageRequest(val text: String? = null, val product: SharedProduct? 
 data class FriendReview(val username: String, val rating: Int, val usage: String, val text: String)
 data class ProductReviews(val own: FriendReview?, val friends: List<FriendReview>)
 data class ReviewRequest(val productKey: String, val rating: Int, val usage: String, val text: String)
+
+// ---------- Barcodes (Andre), see server/routes/barcode.js ----------
+
+// A product from the shared barcode catalog. ingredients = "" when only the name is known.
+data class BarcodeProductDto(
+    val code: String,
+    val key: String,
+    val name: String?,
+    val brand: String?,
+    val ingredients: String?,
+    val imageUrl: String?,
+    val source: String?,
+    val catalogKey: String?   // search_text of our catalog product, when a user confirmed one
+)
+
+// What a user confirmed (catalogKey set) or typed from the label
+data class BarcodeSaveRequest(
+    val name: String,
+    val brand: String,
+    val ingredients: String,
+    val catalogKey: String? = null
+)

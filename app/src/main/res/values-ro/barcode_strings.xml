@@ -1,0 +1,12 @@
+<resources>
+    <!-- Coduri de bare și potriviri cu catalogul (Andre) -->
+    <string name="barcode_looking_up">Căutăm în bazele de date cu coduri de bare…</string>
+    <string name="barcode_not_found_anywhere">Nicio bază de date nu cunoaște încă acest produs. Introdu ingredientele de pe etichetă: toți cei care îl scanează după tine le vor vedea.</string>
+    <string name="barcode_found_name">Găsit: %1$s</string>
+    <string name="barcode_confirm_title">Am găsit „%1$s”. E acesta produsul tău?</string>
+    <string name="barcode_candidate">%1$s · %2$s</string>
+    <string name="barcode_none_of_these">Niciunul</string>
+    <string name="barcode_type_label">Introdu ingredientele de pe etichetă. Vor fi disponibile pentru toți cei care scanează acest cod de bare.</string>
+    <string name="product_source_barcode">Date găsite după codul de bare (Open Beauty Facts, openFDA sau altă bază de date cu coduri de bare).</string>
+    <string name="community_no_reviews">Nicio recenzie încă</string>
+</resources>

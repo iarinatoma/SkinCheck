@@ -92,7 +92,7 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
             attribution.setText(when {
                 product.manuallyEntered && product.imageUrl != null -> R.string.product_source_manual_photo
                 product.manuallyEntered -> R.string.product_source_manual
-                product.barcode != null -> R.string.product_source_open_beauty
+                product.barcode != null && product.category.isBlank() -> R.string.product_source_barcode
                 else -> R.string.product_source_catalog
             })
             name.text = product.name
@@ -294,10 +294,18 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
         val main = view.findViewById<TextView>(R.id.txt_community_main)
         val detail = view.findViewById<TextView>(R.id.txt_community_detail)
         val others = view.findViewById<TextView>(R.id.txt_community_others)
+        val source = view.findViewById<TextView>(R.id.txt_community_source)
 
-        // No reviews for this product -> no card (we don't invent anything)
-        card.isVisible = ratings.isNotEmpty()
-        if (ratings.isEmpty()) return
+        // No reviews for this product -> say so (we don't invent anything)
+        card.isVisible = true
+        source.isVisible = ratings.isNotEmpty()
+        if (ratings.isEmpty()) {
+            main.setText(R.string.community_no_reviews)
+            main.setTextColor(color(R.color.ink_soft))
+            detail.isVisible = false
+            others.isVisible = false
+            return
+        }
 
         val mySkin = skinCode?.split(",")?.first()     // "combination,sensitive" -> "combination"
         val mine = ratings.find { it.skinType == mySkin }

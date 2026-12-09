@@ -34,6 +34,7 @@ class ScanFragment : Fragment(R.layout.fragment_scan) {
     private lateinit var viewModel: SearchViewModel
 
     private lateinit var lookup: BarcodeLookupViewModel
+    private var confirmDialog: androidx.appcompat.app.AlertDialog? = null
     private val camera = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.getStringExtra(BarcodeCaptureActivity.EXTRA_BARCODE)?.let(lookup::lookup)
@@ -62,10 +63,14 @@ class ScanFragment : Fragment(R.layout.fragment_scan) {
             val loading = result == LookupState.Loading
             progress.isVisible = loading
             listOf(scan, barcode, ingredients).forEach { it.isEnabled = !loading }
-            status.isVisible = loading || result is LookupState.NeedsInput
+            status.isVisible = loading || result is LookupState.NeedsInput || result is LookupState.Confirm
             when (result) {
-                LookupState.Loading -> status.setText(R.string.scan_looking_up)
+                LookupState.Loading -> status.setText(R.string.barcode_looking_up)
                 is LookupState.NeedsInput -> status.setText(result.message)
+                is LookupState.Confirm -> {
+                    status.text = getString(R.string.barcode_found_name, result.draft.name)
+                    showConfirm(result)
+                }
                 is LookupState.OpenProduct -> {
                     lookup.consumeOpened()
                     viewModel.search(viewModel.query)
@@ -133,6 +138,33 @@ class ScanFragment : Fragment(R.layout.fragment_scan) {
 
         // First time: show the best rated products
         if (viewModel.results.value == null) viewModel.search("")
+    }
+
+    // "We found X. Is this your product?" with at most 3 catalog products + "None of these"
+    private fun showConfirm(state: LookupState.Confirm) {
+        if (confirmDialog?.isShowing == true) return
+        val labels = state.candidates.map { getString(R.string.barcode_candidate, it.brand, it.name) } +
+            getString(R.string.barcode_none_of_these)
+        confirmDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.barcode_confirm_title, state.draft.name))
+            .setItems(labels.toTypedArray()) { _, index ->
+                val chosen = state.candidates.getOrNull(index)
+                if (chosen != null) {
+                    lookup.confirm(state.draft, chosen.id)
+                } else {
+                    lookup.rejectSuggestions(state.draft)
+                    openIngredientEntry(state.draft)
+                }
+            }
+            .setOnCancelListener { lookup.rejectSuggestions(state.draft) }
+            .show()
+    }
+
+    override fun onDestroyView() {
+        confirmDialog?.setOnCancelListener(null)
+        confirmDialog?.dismiss()
+        confirmDialog = null
+        super.onDestroyView()
     }
 
     private fun openBarcodeEntry() {

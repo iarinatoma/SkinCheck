@@ -9,7 +9,9 @@
     "db:setup": "node setup-db.js",
     "db:import-cosing": "node import-cosing.js",
     "db:import-knowledge": "node import-knowledge.js",
-    "ontology:export": "node export-ontology.js"
+    "ontology:export": "node export-ontology.js",
+    "db:import-obf": "node import-obf.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "keywords": [],
   "author": "",

@@ -43,4 +43,14 @@ interface SkinCheckApi {
 
     @PUT("reviews")
     suspend fun writeReview(@Body body: ReviewRequest): Response<Unit>
+
+    // ---------- Barcodes (Andre) ----------
+
+    // 200 = known (maybe only the name), 404 = nobody knows it, 502 = not found and a source was down
+    @GET("barcode/{code}")
+    suspend fun findBarcode(@Path("code") code: String): Response<BarcodeProductDto>
+
+    // 201/200 = saved, 409 = the ingredients were already known (never overwritten)
+    @POST("barcode/{code}")
+    suspend fun saveBarcode(@Path("code") code: String, @Body body: BarcodeSaveRequest): Response<BarcodeProductDto>
 }

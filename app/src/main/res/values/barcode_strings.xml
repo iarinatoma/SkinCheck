@@ -1,0 +1,12 @@
+<resources>
+    <!-- Barcodes and catalog matches (Andre) -->
+    <string name="barcode_looking_up">Searching barcode databases…</string>
+    <string name="barcode_not_found_anywhere">No barcode database knows this product yet. Enter the ingredients from its label: everyone who scans it after you will see them.</string>
+    <string name="barcode_found_name">Found: %1$s</string>
+    <string name="barcode_confirm_title">We found “%1$s”. Is this your product?</string>
+    <string name="barcode_candidate">%1$s · %2$s</string>
+    <string name="barcode_none_of_these">None of these</string>
+    <string name="barcode_type_label">Enter the ingredients from the label. They will be shared with everyone who scans this barcode.</string>
+    <string name="product_source_barcode">Product data found by barcode (Open Beauty Facts, openFDA or another barcode database).</string>
+    <string name="community_no_reviews">No reviews yet</string>
+</resources>

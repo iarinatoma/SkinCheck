@@ -2,8 +2,8 @@
 
 SkinCheck has **two databases**:
 
-- **SQLite on the phone** (`app/.../data/SkinCheckDatabase.kt`, version 10): the product catalog, the user's own lists and the ingredient rules. Everything works offline.
-- **PostgreSQL on the server** (`server/schema/*.sql`): what all users share (accounts, friends, chat, reviews) and the EU ingredient knowledge (CosIng + our ingredient groups).
+- **SQLite on the phone** (`app/.../data/SkinCheckDatabase.kt`, version 11): the product catalog, the user's own lists and the ingredient rules. Everything works offline.
+- **PostgreSQL on the server** (`server/schema/*.sql`): what all users share (accounts, friends, chat, reviews, the barcode catalog) and the EU ingredient knowledge (CosIng + our ingredient groups).
 
 The ontology (`server/ontology/schema.ttl`) uses the same concepts as the PostgreSQL tables (mapping at the end).
 
@@ -112,6 +112,11 @@ erDiagram
     ingredient_sources ||--o{ ingredient_rules : "source of"
 ```
 
+**Version 11** adds no table: `CatalogMerger` joins each old product (`cosmetics.csv`) with its Sephora 2023 copy
+when the names match (NameMatcher). The old row stays and takes `sephora_id`, `loves` and `reviews`;
+`favorites`, `history`, `scan_history`, `community_ratings` and `friend_messages.shared_product_id`
+move from the Sephora copy to it, then the copy is deleted.
+
 ## 2. PostgreSQL on the server
 
 ### 2a. Accounts and community (`01_core.sql`)
@@ -157,7 +162,37 @@ erDiagram
     users ||--o{ reviews : "writes"
 ```
 
-### 2b. Ingredient knowledge (`02_ingredients.sql`, `03_knowledge.sql`)
+### 2b. Shared barcode catalog (`04_barcode_products.sql`, `05_barcode_sources.sql`)
+
+What one user finds by barcode (or types from the label) everybody sees. The key is the code without the
+zeros in front, so `072785146662` (UPC-A) and `0072785146662` (EAN-13) are one row.
+
+```mermaid
+erDiagram
+    users {
+        SERIAL id PK
+    }
+    barcode_products {
+        TEXT barcode_key PK "digits without leading zeros"
+        TEXT code "8 to 14 digits, as first seen"
+        TEXT name
+        TEXT brand
+        TEXT ingredients "empty = only the name is known"
+        TEXT image_url
+        TEXT source "openbeautyfacts, openfda, upcitemdb, kroger, upcdatabase, opengtindb, goupc, barcodelookup, eansearch, user, catalog"
+        TEXT catalog_key "search_text of the app catalog product"
+        INTEGER added_by FK "user who confirmed or typed it"
+        TIMESTAMPTZ checked_at "name-only rows: asked again after 7 days"
+        TIMESTAMPTZ created_at
+    }
+
+    users |o--o{ barcode_products : "added"
+```
+
+Rules: rows with ingredients are never overwritten (POST answers 409); `npm run db:import-obf` never touches
+rows with source `user` or `catalog`.
+
+### 2c. Ingredient knowledge (`02_ingredients.sql`, `03_knowledge.sql`)
 
 ```mermaid
 erDiagram
@@ -230,7 +265,7 @@ erDiagram
 | Data | Phone (SQLite) | Server (PostgreSQL) |
 |---|---|---|
 | Accounts | copy of the logged-in user (`users`), matched by email | the real account, bcrypt password (`users`) |
-| Products | full catalog + private scans (`products`) | (shared barcode catalog: planned) |
+| Products | full catalog + private scans (`products`) | shared barcode catalog (`barcode_products`) |
 | Lists | `history`, `favorites`, `scan_history` | — |
 | Friends and chat | `friendships`, `friend_messages` (local demo) | `friendships`, `messages` |
 | Reviews | Sephora summary per skin type (`community_ratings`) | reviews written by users (`reviews`) |
