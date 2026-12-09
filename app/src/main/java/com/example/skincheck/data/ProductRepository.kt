@@ -44,6 +44,15 @@ class ProductRepository(context: Context) {
         id.toString(), userId?.toString().orEmpty()
     ).firstOrNull()
 
+    fun findSharedProduct(key: String): Long? {
+        val database = db.readableDatabase
+        if (OpenBeautyFacts.barcode(key) != null) return database.barcodeProductId(null, key)
+        return database.rawQuery(
+            "SELECT id FROM products WHERE owner_id IS NULL AND search_text = ? ORDER BY id LIMIT 1",
+            arrayOf(key)
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
     fun recordCachedScan(userId: Long, barcode: String): Long? = db.writableDatabase.run {
         beginTransaction()
         try {
@@ -56,7 +65,7 @@ class ProductRepository(context: Context) {
         }
     }
 
-    fun saveScan(userId: Long, draft: ScannedProduct, manual: Boolean): Long = db.writableDatabase.run {
+    fun saveScan(userId: Long, draft: ScannedProduct, manual: Boolean, recordHistory: Boolean = true): Long = db.writableDatabase.run {
         beginTransaction()
         try {
             val owner = userId.takeIf { manual }
@@ -80,9 +89,47 @@ class ProductRepository(context: Context) {
                     existing
                 }
             }
-            recordScan(userId, productId)
+            if (recordHistory) recordScan(userId, productId)
             setTransactionSuccessful()
             productId
+        } finally {
+            endTransaction()
+        }
+    }
+
+    // ---------- Barcode matches with the catalog (Andre) ----------
+
+    // Every catalog product (no private scans), for NameMatcher suggestions
+    fun catalogItems(): List<NameMatcher.Item> =
+        db.readableDatabase.rawQuery("SELECT id, brand, name FROM products WHERE owner_id IS NULL", null).use { c ->
+            buildList { while (c.moveToNext()) add(NameMatcher.Item(c.getLong(0), c.getString(1), c.getString(2))) }
+        }
+
+    // search_text is the same on every phone, so the server stores it as catalogKey
+    fun searchTextOf(productId: Long): String? =
+        db.readableDatabase.rawQuery("SELECT search_text FROM products WHERE id = ?", arrayOf(productId.toString()))
+            .use { if (it.moveToFirst()) it.getString(0) else null }
+
+    fun catalogIdBySearchText(searchText: String): Long? =
+        db.readableDatabase.rawQuery(
+            "SELECT id FROM products WHERE owner_id IS NULL AND search_text = ? ORDER BY id LIMIT 1", arrayOf(searchText)
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+
+    // "Yes, this is my product": the catalog product gets the barcode (if it has none yet),
+    // so the next scan finds it at once. Returns the product to open.
+    fun attachBarcode(userId: Long, productId: Long, barcode: String): Long = db.writableDatabase.run {
+        beginTransaction()
+        try {
+            val target = barcodeProductId(null, barcode) ?: productId
+            if (target == productId) {
+                update(
+                    "products", ContentValues().apply { put("barcode", barcode) },
+                    "id = ? AND owner_id IS NULL AND barcode IS NULL", arrayOf(productId.toString())
+                )
+            }
+            recordScan(userId, target)
+            setTransactionSuccessful()
+            target
         } finally {
             endTransaction()
         }

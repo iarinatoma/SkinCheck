@@ -29,6 +29,7 @@ class SkinCheckDatabase(context: Context) :
         createIngredientRules(db)
         addProductShares(db)
         SephoraImporter.importInto(db, appContext)
+        CatalogMerger.mergeByName(db, appContext)
     }
 
     // Runs when DB_VERSION goes up on a phone that already has the database.
@@ -47,6 +48,7 @@ class SkinCheckDatabase(context: Context) :
         if (oldVersion < 8) addScanStorage(db)
         if (oldVersion < 9) createIngredientRules(db)
         if (oldVersion < 10) addProductShares(db)
+        if (oldVersion < 11) CatalogMerger.mergeByName(db, appContext)   // one product per old + Sephora pair
     }
 
     private fun createUsersTable(db: SQLiteDatabase) {
@@ -278,7 +280,8 @@ class SkinCheckDatabase(context: Context) :
         // 1: users, 2: + products, 3: + history, favorites, 4: + search_text,
         // 5: + Sephora 2023 products, popularity and community ratings, 6: + friendships
         // 7: + chat messages, 8: + barcode catalog and scan history
-        // 9: + local ingredient rules and citations
-        const val DB_VERSION = 10
+        // 9: + local ingredient rules and citations, 10: + products shared in chat
+        // 11: old products joined with their Sephora 2023 copy by name (CatalogMerger)
+        const val DB_VERSION = 11
     }
 }
